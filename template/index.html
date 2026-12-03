@@ -1,0 +1,319 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>FraudGuard | Fraud Detection</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<div class="ambient ambient-one"></div>
+<div class="ambient ambient-two"></div>
+
+<main class="shell">
+
+    <nav class="topbar">
+        <a class="brand" href="#">
+            <span class="brand-mark">F</span>
+            <span>Fraud<span class="brand-light">Guard</span></span>
+        </a>
+
+        <span class="nav-status">
+            <i></i> MODEL INTERFACE
+        </span>
+    </nav>
+
+
+    <section class="hero">
+
+        <div class="eyebrow">
+            <span class="eyebrow-line"></span>
+            TRANSACTION INTELLIGENCE
+        </div>
+
+        <h1>
+            Spot the risk.<br>
+            <span>Protect every transaction.</span>
+        </h1>
+
+        <p class="hero-copy">
+            Evaluate transaction patterns with your machine learning
+            model and identify potentially fraudulent activity in seconds.
+        </p>
+
+    </section>
+
+
+    <section class="workspace">
+
+        <!-- INPUT FORM -->
+
+        <div class="form-panel">
+
+            <div class="panel-heading">
+
+                <div>
+                    <p class="section-kicker">ANALYSIS INPUT</p>
+                    <h2>Transaction details</h2>
+                </div>
+
+                <span class="step-tag">01 / INPUT</span>
+
+            </div>
+
+
+            <form id="fraudForm">
+
+                <div class="field-grid">
+
+                    <div class="field full">
+
+                        <label for="type">TRANSACTION TYPE</label>
+
+                        <select id="type" name="type" required>
+
+                            <option value="" disabled selected>
+                                Select transaction type
+                            </option>
+
+                            <option value="0">CASH_IN</option>
+                            <option value="1">CASH_OUT</option>
+                            <option value="2">DEBIT</option>
+                            <option value="3">PAYMENT</option>
+                            <option value="4">TRANSFER</option>
+
+                        </select>
+
+                        <small>
+                            Make sure these numeric codes match your training encoder.
+                        </small>
+
+                    </div>
+
+
+                    <div class="field">
+
+                        <label for="amount">TRANSACTION AMOUNT</label>
+
+                        <div class="input-wrap">
+                            <span class="prefix">₹</span>
+
+                            <input
+                                id="amount"
+                                name="amount"
+                                type="number"
+                                min="0"
+                                step="any"
+                                placeholder="e.g. 15000"
+                                required
+                            >
+                        </div>
+
+                    </div>
+
+
+                    <div class="field">
+
+                        <label for="oldbalanceOrg">
+                            SENDER — OLD BALANCE
+                        </label>
+
+                        <div class="input-wrap">
+                            <span class="prefix">₹</span>
+
+                            <input
+                                id="oldbalanceOrg"
+                                name="oldbalanceOrg"
+                                type="number"
+                                min="0"
+                                step="any"
+                                placeholder="Previous balance"
+                                required
+                            >
+                        </div>
+
+                    </div>
+
+
+                    <div class="field">
+
+                        <label for="newbalanceOrig">
+                            SENDER — NEW BALANCE
+                        </label>
+
+                        <div class="input-wrap">
+                            <span class="prefix">₹</span>
+
+                            <input
+                                id="newbalanceOrig"
+                                name="newbalanceOrig"
+                                type="number"
+                                min="0"
+                                step="any"
+                                placeholder="Updated balance"
+                                required
+                            >
+                        </div>
+
+                    </div>
+
+
+                    <div class="field">
+
+                        <label for="oldbalanceDest">
+                            RECEIVER — OLD BALANCE
+                        </label>
+
+                        <div class="input-wrap">
+                            <span class="prefix">₹</span>
+
+                            <input
+                                id="oldbalanceDest"
+                                name="oldbalanceDest"
+                                type="number"
+                                min="0"
+                                step="any"
+                                placeholder="Previous balance"
+                                required
+                            >
+                        </div>
+
+                    </div>
+
+
+                    <div class="field full">
+
+                        <label for="newbalanceDest">
+                            RECEIVER — NEW BALANCE
+                        </label>
+
+                        <div class="input-wrap">
+                            <span class="prefix">₹</span>
+
+                            <input
+                                id="newbalanceDest"
+                                name="newbalanceDest"
+                                type="number"
+                                min="0"
+                                step="any"
+                                placeholder="Updated balance"
+                                required
+                            >
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <div class="form-footer">
+
+                    <span class="secure-note">
+                        Your inputs are processed by this app
+                    </span>
+
+                    <button
+                        class="predict-btn"
+                        id="predictBtn"
+                        type="submit"
+                    >
+
+                        <span class="btn-text">
+                            Analyze transaction
+                        </span>
+
+                        <span class="btn-arrow">↗</span>
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+
+        <!-- RESULT SECTION -->
+
+        <aside class="result-panel" aria-live="polite">
+
+            <div class="result-top">
+
+                <p class="section-kicker">MODEL OUTPUT</p>
+
+                <span class="step-tag">02 / RESULT</span>
+
+            </div>
+
+
+            <div class="result-content" id="resultContent">
+
+                <div class="scan-visual">
+
+                    <div class="scan-ring ring-one"></div>
+                    <div class="scan-ring ring-two"></div>
+
+                    <div class="scan-core">✳</div>
+
+                </div>
+
+                <h3>Ready to analyze</h3>
+
+                <p>
+                    Submit the transaction details to see
+                    the model's prediction here.
+                </p>
+
+                <div class="placeholder-line">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+
+            </div>
+
+
+            <div class="result-bottom">
+                <span class="pulse-dot"></span>
+                Awaiting transaction data
+            </div>
+
+        </aside>
+
+    </section>
+
+
+    <footer>
+
+        <span>
+            FraudGuard
+            <span class="footer-muted">
+                · ML-powered transaction screening
+            </span>
+        </span>
+
+        <span>
+            DECISION SUPPORT — VERIFY CRITICAL TRANSACTIONS
+        </span>
+
+    </footer>
+
+</main>
+
+
+<script src="{{ url_for('static', filename='java.js') }}"></script>
+
+</body>
+</html>
