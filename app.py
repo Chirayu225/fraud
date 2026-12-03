@@ -1,35 +1,82 @@
 
 from pathlib import Path
+import json
 import logging
-import warnings
+import math
+import struct
 
-import joblib
-import numpy as np
-import pandas as pd
 from flask import Flask, jsonify, render_template, request
 
 BASE_DIR = Path(__file__).resolve().parent
-MODEL_PATH = BASE_DIR / "model.pkl"
+TREE_MODEL_PATH = BASE_DIR / "model_tree.json"
+REQUIRED_FIELDS = (
+    "type",
+    "amount",
+    "oldbalanceOrg",
+    "newbalanceOrig",
+    "oldbalanceDest",
+    "newbalanceDest",
+)
 
-app = Flask(__name__, template_folder="template")
+app = Flask(__name__, template_folder="template", static_folder="static")
 
 logging.basicConfig(level=logging.INFO)
 
-# Load ML Model
-model = None
 
-try:
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        model = joblib.load(MODEL_PATH)
+class PureDecisionTreeModel:
+    """Pure-Python evaluator for an exported scikit-learn DecisionTreeClassifier."""
 
-    print("\n" + "=" * 40)
-    print("MODEL LOADED SUCCESSFULLY!")
-    print("Model:", type(model).__name__)
-    print("=" * 40)
+    def __init__(self, tree_data: dict) -> None:
+        self.classes = tree_data["classes"]
+        self.children_left = tree_data["children_left"]
+        self.children_right = tree_data["children_right"]
+        self.feature = tree_data["feature"]
+        self.threshold = tree_data["threshold"]
+        self.value = tree_data["value"]
 
-except Exception as error:
-    print("MODEL LOADING ERROR:", error)
+    @staticmethod
+    def _to_float32(val: float) -> float:
+        # Match scikit-learn's internal float32 casting before threshold comparison.
+        try:
+            return struct.unpack("f", struct.pack("f", val))[0]
+        except OverflowError:
+            return math.inf if val > 0 else -math.inf
+
+    def predict_one(self, values: list[float]) -> tuple[int, float | None]:
+        node = 0
+        while self.children_left[node] != -1:
+            feat_idx = self.feature[node]
+            if self._to_float32(values[feat_idx]) <= self.threshold[node]:
+                node = self.children_left[node]
+            else:
+                node = self.children_right[node]
+
+        counts = self.value[node]
+        total = sum(counts)
+        best_idx = max(range(len(counts)), key=lambda idx: counts[idx])
+        prediction = int(self.classes[best_idx])
+
+        probability = None
+        if total > 0 and 1 in self.classes:
+            fraud_idx = self.classes.index(1)
+            probability = round((counts[fraud_idx] / total) * 100.0, 2)
+
+        return prediction, probability
+
+
+def load_model() -> PureDecisionTreeModel | None:
+    try:
+        with TREE_MODEL_PATH.open("r", encoding="utf-8") as f:
+            tree_data = json.load(f)
+        loaded = PureDecisionTreeModel(tree_data)
+        logging.info("Model loaded successfully (%s)", tree_data.get("model_name", "DecisionTree"))
+        return loaded
+    except Exception as error:
+        logging.exception("MODEL LOADING ERROR: %s", error)
+        return None
+
+
+model = load_model()
 
 
 @app.route("/")
@@ -39,7 +86,6 @@ def home():
 
 @app.route("/predict", methods=["POST"])
 def predict():
-
     if model is None:
         return jsonify({
             "success": False,
@@ -49,36 +95,19 @@ def predict():
     try:
         data = request.get_json(silent=True) or {}
 
-        required = [
-            "type",
-            "amount",
-            "oldbalanceOrg",
-            "newbalanceOrig",
-            "oldbalanceDest",
-            "newbalanceDest"
-        ]
-
         missing = [
-            col for col in required
+            col for col in REQUIRED_FIELDS
             if col not in data or data[col] == ""
         ]
-
         if missing:
             return jsonify({
                 "success": False,
                 "error": "Please fill all fields."
             }), 400
 
-        values = [
-            float(data["type"]),
-            float(data["amount"]),
-            float(data["oldbalanceOrg"]),
-            float(data["newbalanceOrig"]),
-            float(data["oldbalanceDest"]),
-            float(data["newbalanceDest"])
-        ]
+        values = [float(data[col]) for col in REQUIRED_FIELDS]
 
-        if not np.all(np.isfinite(values)):
+        if not all(math.isfinite(val) for val in values):
             return jsonify({
                 "success": False,
                 "error": "Enter valid numeric values."
@@ -90,35 +119,9 @@ def predict():
                 "error": "Amount and balances cannot be negative."
             }), 400
 
-        columns = [
-            "type",
-            "amount",
-            "oldbalanceOrg",
-            "newbalanceOrig",
-            "oldbalanceDest",
-            "newbalanceDest"
-        ]
+        prediction, probability = model.predict_one(values)
 
-        input_data = pd.DataFrame(
-            [values],
-            columns=columns
-        )
-
-        prediction = int(model.predict(input_data)[0])
-
-        probability = None
-
-        if hasattr(model, "predict_proba"):
-            probabilities = model.predict_proba(input_data)[0]
-            classes = list(model.classes_)
-
-            if 1 in classes:
-                probability = round(
-                    float(probabilities[classes.index(1)]) * 100,
-                    2
-                )
-
-        result = {
+        return jsonify({
             "success": True,
             "prediction": prediction,
             "label": (
@@ -127,9 +130,7 @@ def predict():
                 else "Legitimate transaction"
             ),
             "probability": probability
-        }
-
-        return jsonify(result)
+        })
 
     except (TypeError, ValueError) as error:
         return jsonify({
@@ -139,7 +140,6 @@ def predict():
 
     except Exception:
         logging.exception("Prediction failed")
-
         return jsonify({
             "success": False,
             "error": "Prediction failed. Check model input format."
