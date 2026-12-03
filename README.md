@@ -1,9 +1,8 @@
 # Fraud Detection Web Application
 
-यह प्रोजेक्ट एक उन्नत फ्रॉड डिटेक्शन सिस्टम है, जिसमें सटीक भविष्यवाणी के लिए विभिन्न मशीन लर्निंग मॉडल्स का उपयोग किया गया है।
+This project is an advanced fraud detection system implementing various machine learning models for accurate transaction classification.
 
 ## Models Implemented
-इस प्रोजेक्ट में निम्नलिखित एल्गोरिदम को शामिल किया गया है:
 
 ### Supervised Classification Algorithms
 - Logistic Regression
@@ -19,8 +18,8 @@
 - XGBoost & LightGBM
 
 ## Features
-- **Comprehensive Analysis:** विभिन्न मॉडल्स की तुलना और परफॉरमेंस इवैल्यूएशन।
-- **Real-time Prediction:** संदिग्ध लेन-देन की त्वरित पहचान।
+- **Comprehensive Analysis:** Performance evaluation across multiple algorithms.
+- **Real-time Prediction:** Rapid identification of suspicious transactions.
 
 ## Setup Instructions
 
