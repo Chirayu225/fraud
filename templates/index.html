@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShieldGuard AI — Transaction Fraud Detection</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <div class="ambient ambient-1"></div>
+  <div class="ambient ambient-2"></div>
+
+  <div class="container">
+    <header class="header">
+      <div class="brand">
+        <div class="logo-box">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="M9 12l2 2 4-4" />
+          </svg>
+        </div>
+        <div>
+          <h1>ShieldGuard AI</h1>
+          <p>XGBoost Real-Time Payment Fraud Detection</p>
+        </div>
+      </div>
+
+      <div class="header-badges">
+        <span class="chip chip-mono">XGBClassifier · 5 Features</span>
+        <div id="api-status-badge" class="status-pill">
+          <span class="status-dot"></span>
+          <span id="status-text">Checking API...</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="grid">
+      <!-- Left: Transaction Input Form -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Transaction Parameters</h2>
+            <p class="muted">Enter account balances and transfer amount to evaluate fraud risk.</p>
+          </div>
+          <div class="preset-group">
+            <button type="button" id="preset-safe-btn" class="btn btn-chip">Normal Sample</button>
+            <button type="button" id="preset-fraud-btn" class="btn btn-chip btn-chip-warn">Fraud Sample</button>
+          </div>
+        </div>
+
+        <form id="predict-form" novalidate>
+          <div class="form-grid">
+            <div class="input-group full-width">
+              <label for="amount">
+                <span>Transaction Amount</span>
+                <code>amount</code>
+              </label>
+              <div class="input-wrap">
+                <span class="currency">$</span>
+                <input type="number" id="amount" name="amount" step="any" min="0" placeholder="e.g. 12500.00" required />
+              </div>
+            </div>
+
+            <div class="input-group">
+              <label for="oldbalanceOrg">
+                <span>Origin Initial Balance</span>
+                <code>oldbalanceOrg</code>
+              </label>
+              <div class="input-wrap">
+                <span class="currency">$</span>
+                <input type="number" id="oldbalanceOrg" name="oldbalanceOrg" step="any" min="0" placeholder="e.g. 50000.00" required />
+              </div>
+            </div>
+
+            <div class="input-group">
+              <label for="newbalanceOrig">
+                <span>Origin Final Balance</span>
+                <code>newbalanceOrig</code>
+              </label>
+              <div class="input-wrap">
+                <span class="currency">$</span>
+                <input type="number" id="newbalanceOrig" name="newbalanceOrig" step="any" min="0" placeholder="e.g. 37500.00" required />
+              </div>
+            </div>
+
+            <div class="input-group">
+              <label for="oldbalanceDest">
+                <span>Recipient Initial Balance</span>
+                <code>oldbalanceDest</code>
+              </label>
+              <div class="input-wrap">
+                <span class="currency">$</span>
+                <input type="number" id="oldbalanceDest" name="oldbalanceDest" step="any" min="0" placeholder="e.g. 10000.00" required />
+              </div>
+            </div>
+
+            <div class="input-group">
+              <label for="newbalanceDest">
+                <span>Recipient Final Balance</span>
+                <code>newbalanceDest</code>
+              </label>
+              <div class="input-wrap">
+                <span class="currency">$</span>
+                <input type="number" id="newbalanceDest" name="newbalanceDest" step="any" min="0" placeholder="e.g. 22500.00" required />
+              </div>
+            </div>
+          </div>
+
+          <div class="delta-strip">
+            <div class="delta-item">
+              <span class="delta-label">Origin Balance Δ</span>
+              <span id="live-orig-delta" class="delta-val">$0.00</span>
+            </div>
+            <div class="delta-item">
+              <span class="delta-label">Recipient Balance Δ</span>
+              <span id="live-dest-delta" class="delta-val">$0.00</span>
+            </div>
+          </div>
+
+          <div id="error-box" class="error-banner hidden"></div>
+
+          <div class="actions">
+            <button type="button" id="reset-btn" class="btn btn-secondary">Clear Form</button>
+            <button type="submit" id="predict-btn" class="btn btn-primary">
+              <span class="btn-text">Analyze Transaction</span>
+              <span class="spinner hidden"></span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Right: Risk Assessment & History -->
+      <section class="right-col">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Risk Verdict</h2>
+              <p class="muted">Target prediction: <code>isFraud</code></p>
+            </div>
+            <span id="latency-badge" class="chip chip-mono hidden">-- ms</span>
+          </div>
+
+          <div id="result-empty" class="empty-box">
+            <div class="empty-shield">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 8v4l2.5 2.5" />
+              </svg>
+            </div>
+            <p>Submit a transaction on the left to inspect fraud probability and risk tier.</p>
+          </div>
+
+          <div id="result-content" class="hidden">
+            <div id="verdict-card" class="verdict-banner">
+              <div class="verdict-top">
+                <div id="verdict-icon" class="verdict-icon">✓</div>
+                <div>
+                  <div id="verdict-title" class="verdict-title">Legitimate Transaction</div>
+                  <div id="verdict-subtitle" class="verdict-subtitle">Model Output: isFraud = 0</div>
+                </div>
+              </div>
+              <span id="risk-badge" class="risk-pill">Low Risk</span>
+            </div>
+
+            <div class="prob-section">
+              <div class="prob-row">
+                <div class="prob-head">
+                  <span>Fraud Probability (Class 1)</span>
+                  <strong id="fraud-prob-text">0%</strong>
+                </div>
+                <div class="bar-track">
+                  <div id="fraud-prob-bar" class="bar-fill bar-fraud" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <div class="prob-row">
+                <div class="prob-head">
+                  <span>Legitimate Probability (Class 0)</span>
+                  <strong id="legit-prob-text">0%</strong>
+                </div>
+                <div class="bar-track">
+                  <div id="legit-prob-bar" class="bar-fill bar-legit" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="telemetry-grid">
+              <div class="telemetry-box">
+                <span>Origin Net Change</span>
+                <strong id="telemetry-orig">$0.00</strong>
+              </div>
+              <div class="telemetry-box">
+                <span>Recipient Net Change</span>
+                <strong id="telemetry-dest">$0.00</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Audit Log</h2>
+              <p class="muted">Click any past check to reload inputs</p>
+            </div>
+            <button type="button" id="clear-history-btn" class="btn btn-text-only">Clear</button>
+          </div>
+          <ul id="history-list" class="history-list">
+            <li class="history-empty">No transactions analyzed yet.</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
